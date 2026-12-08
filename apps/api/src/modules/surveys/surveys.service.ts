@@ -60,6 +60,11 @@ export class SurveysService {
     return this.toCurrentSurvey(survey);
   }
 
+  async delete(id: string) {
+    const survey = await this.surveysRepository.deleteById(id);
+    if (!survey) throw new HttpError(404, "Survey not found");
+  }
+
   async listVersions(id: string) {
     const survey = await this.findByIdOrThrow(id);
     return survey.versions.map((version) => ({
