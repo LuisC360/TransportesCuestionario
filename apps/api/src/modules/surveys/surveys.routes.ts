@@ -49,5 +49,11 @@ router.patch(
   validate(surveyStatusSchema),
   controller.setActive,
 );
+router.delete(
+  "/:surveyId",
+  authorize("superadmin"),
+  validateParams(surveyIdParamSchema),
+  controller.delete,
+);
 
 export default router;

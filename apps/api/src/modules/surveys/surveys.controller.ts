@@ -41,6 +41,12 @@ export class SurveysController {
     res.status(200).json({ success: true, data: survey });
   };
 
+  delete = async (req: Request, res: Response) => {
+    const { surveyId } = surveyIdParamSchema.parse(req.params);
+    await this.surveysService.delete(surveyId);
+    res.status(204).send();
+  };
+
   listVersions = async (req: Request, res: Response) => {
     const { surveyId } = surveyIdParamSchema.parse(req.params);
     const versions = await this.surveysService.listVersions(surveyId);
