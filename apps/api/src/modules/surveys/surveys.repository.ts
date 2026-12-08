@@ -39,4 +39,8 @@ export class SurveysRepository {
       { new: true, runValidators: true },
     );
   }
+
+  async deleteById(id: string) {
+    return SurveyModel.findByIdAndDelete(id);
+  }
 }
