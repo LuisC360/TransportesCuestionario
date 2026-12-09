@@ -20,7 +20,7 @@ export class ResponsesService {
     };
   }
 
-  async submit(surveyId: string, input: SubmitResponseInput) {
+  async submit(surveyId: string, input: SubmitResponseInput, submittedBy?: { id: string }) {
     const data = submitResponseSchema.parse(input);
     const survey = await this.surveysService.getById(surveyId, false);
 
@@ -73,6 +73,7 @@ export class ResponsesService {
     const response = await this.responsesRepository.create({
       surveyId,
       surveyVersion: survey.version,
+      submittedByUserId: submittedBy?.id,
       answers: normalizedAnswers,
     });
 

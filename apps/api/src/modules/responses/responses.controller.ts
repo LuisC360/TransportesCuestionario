@@ -13,7 +13,8 @@ export class ResponsesController {
 
   submit = async (req: Request, res: Response) => {
     const { surveyId } = responseSurveyIdParamSchema.parse(req.params);
-    const response = await this.responsesService.submit(surveyId, req.body);
+    const submittedBy = req.authenticatedUser ? { id: req.authenticatedUser.id } : undefined;
+    const response = await this.responsesService.submit(surveyId, req.body, submittedBy);
     res.status(201).json({ success: true, data: response });
   };
 

@@ -24,6 +24,9 @@ footer { border-top: 1px solid #e7ece8; padding: 20px max(6vw, calc((100vw - 112
 @media(max-width:800px) { .results-toolbar { align-items: stretch; flex-direction: column; }.results-toolbar select { width: 100%; }.date-filters { flex-wrap: wrap; }.date-filters label { flex: 1 1 130px; }.results-toolbar .date-filters input { width: 100%; min-width: 0; }.export-button { flex: 1 1 100%; } }
 @media(max-width:800px) { .survey-builder { grid-template-columns: 1fr; }.survey-preview { position: static; grid-row: 1; }.builder-actions { flex-wrap: wrap; }.builder-actions>* { flex: 1; } }
 .survey-admin-actions { flex-wrap: wrap; }
+.card-actions { display: flex; align-items: center; gap: 12px; }
+.card-actions .secondary-button:disabled,.survey-admin-actions .secondary-button:disabled { cursor: wait; opacity: .6; }
+@media(max-width:600px) { .card-actions { align-items: flex-start; flex-direction: column; gap: 9px; } }
 .public-shell .content { min-height: calc(100vh - 130px); }
 .public-label { color: #648273; font-size: 12px; font-weight: 600; }
 .privacy-note { display: inline-block; margin-top: 7px; color: #71877b; font-size: 11px; }

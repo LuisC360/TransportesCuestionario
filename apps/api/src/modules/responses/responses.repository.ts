@@ -18,7 +18,12 @@ interface OptionCountsByVersion {
 }
 
 export class ResponsesRepository {
-  async create(data: { surveyId: string; surveyVersion: number; answers: SubmittedAnswer[] }) {
+  async create(data: {
+    surveyId: string;
+    surveyVersion: number;
+    answers: SubmittedAnswer[];
+    submittedByUserId?: string;
+  }) {
     return ResponseModel.create(data);
   }
 
@@ -49,14 +54,15 @@ export class ResponsesRepository {
     return { responseCounts, optionCounts };
   }
 
-  async findForExport(surveyId: string, filter: { from?: Date; toExclusive?: Date }) {
+  async findForExport(surveyId: string, filter: { from?: Date; toExclusive?: Date; userId?: string }) {
     const submittedAt: { $gte?: Date; $lt?: Date } = {};
     if (filter.from) submittedAt.$gte = filter.from;
     if (filter.toExclusive) submittedAt.$lt = filter.toExclusive;
 
-    const query: { surveyId: Types.ObjectId; submittedAt?: typeof submittedAt } = {
+    const query: { surveyId: Types.ObjectId; submittedAt?: typeof submittedAt; submittedByUserId?: Types.ObjectId } = {
       surveyId: new Types.ObjectId(surveyId),
     };
+    if (filter.userId) query.submittedByUserId = new Types.ObjectId(filter.userId);
     if (filter.from || filter.toExclusive) query.submittedAt = submittedAt;
 
     return ResponseModel.find(query)
