@@ -29,3 +29,29 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   req.sessionId = session.id;
   next();
 };
+
+export const authenticateIfPresent: RequestHandler = async (req, _res, next) => {
+  const token = getSessionToken(req.headers.cookie);
+  if (!token) {
+    next();
+    return;
+  }
+
+  const session = await sessionsRepository.findValidByTokenHash(hashSessionToken(token));
+  if (!session) throw new HttpError(401, "Session is invalid or expired");
+
+  const user = await usersRepository.findById(session.userId.toString());
+  if (!user?.isActive) {
+    await sessionsRepository.deleteByTokenHash(hashSessionToken(token));
+    throw new HttpError(401, "Account is unavailable");
+  }
+
+  req.authenticatedUser = {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    mustChangePassword: user.mustChangePassword,
+  };
+  req.sessionId = session.id;
+  next();
+};

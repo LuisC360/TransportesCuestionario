@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, ClipboardList, Download, Eye, EyeOff, KeyRound, ArrowUpRight, Pencil, Plus, Trash2, Users, X } from 'lucide-react'
+import { BarChart3, ClipboardList, Download, Eye, EyeOff, KeyRound, ArrowUpRight, Pencil, Plus, Send, Trash2, Users, X } from 'lucide-react'
 import './App.css'
 
 type User = { id: string; email: string; role: 'superadmin' | 'user'; mustChangePassword: boolean }
@@ -85,6 +85,7 @@ function App() {
   const [exportFrom, setExportFrom] = useState('')
   const [exportTo, setExportTo] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [sendingSurveyId, setSendingSurveyId] = useState('')
   const [userDialog, setUserDialog] = useState<UserDialog | null>(null)
   const [surveyToDelete, setSurveyToDelete] = useState<Survey | null>(null)
   const [deletingSurvey, setDeletingSurvey] = useState(false)
@@ -282,6 +283,14 @@ function App() {
     } catch (e) { setError((e as Error).message) } finally { setExporting(false) }
   }
 
+  async function emailSurveyResponses(survey: Survey) {
+    setError(''); setSendingSurveyId(survey.id)
+    try {
+      const result = await request<{ responseCount: number }>(`/api/exports/surveys/${survey.id}/email`, { method: 'POST' })
+      setNotice(`XLSX enviado por correo con ${result.responseCount} ${result.responseCount === 1 ? 'respuesta' : 'respuestas'} de ${survey.title}.`)
+    } catch (e) { setError((e as Error).message) } finally { setSendingSurveyId('') }
+  }
+
   async function openSurvey(id: string) {
     setError(''); setNotice('')
     try { setSelected(await request<Survey>(`/api/responses/surveys/${id}`)); setAnswers({}); setTextAnswers({}) }
@@ -294,7 +303,7 @@ function App() {
     const unanswered = selected.questions.find(question => question.type === 'open' ? !textAnswers[question.id]?.trim() : (answers[question.id] ?? []).length < question.minSelections)
     if (unanswered) { setError(`Selecciona al menos ${unanswered.minSelections} opción(es) para: ${unanswered.prompt}`); return }
     try {
-      await request(`/api/responses/surveys/${selected.id}`, { method: 'POST', body: JSON.stringify({ version: selected.version, answers: selected.questions.map(q => q.type === 'open' ? ({ questionId: q.id, optionIds: [], text: textAnswers[q.id] }) : ({ questionId: q.id, optionIds: answers[q.id] ?? [] })) }) })
+      await request(`/api/responses/surveys/${selected.id}/internal`, { method: 'POST', body: JSON.stringify({ version: selected.version, answers: selected.questions.map(q => q.type === 'open' ? ({ questionId: q.id, optionIds: [], text: textAnswers[q.id] }) : ({ questionId: q.id, optionIds: answers[q.id] ?? [] })) }) })
       setSelected(null); setNotice('¡Gracias! Tu respuesta se registró correctamente.')
     } catch (e) { setError((e as Error).message) }
   }
@@ -343,7 +352,7 @@ function App() {
         </> : <>
           <div className="page-heading users-heading"><span className="eyebrow">ADMINISTRACIÓN</span><div className="heading-row"><div><h1>Encuestas</h1><p>Crea encuestas y administra las que ya existen.</p></div><button className="primary create-user" onClick={createSurvey}><Plus size={17} />Nueva encuesta</button></div></div>
           {error && <p className="error" role="alert">{error}</p>}
-          <div className="survey-grid">{surveys.map(survey => <article className="survey-card" key={survey.id}><div className="card-meta"><span className={`status ${survey.isActive ? 'active' : ''}`}>{survey.isActive ? 'Activa' : 'Borrador'}</span><span>v{survey.version}</span></div><h2>{survey.title}</h2><p>{survey.description || 'Sin descripción.'}</p><div className="admin-survey-meta">{survey.questions.length} {survey.questions.length === 1 ? 'pregunta' : 'preguntas'} · {survey.questions.reduce((sum, question) => sum + question.options.length, 0)} opciones</div><div className="survey-admin-actions"><button className="secondary-button" onClick={() => editSurvey(survey)}><Pencil size={14} />Editar</button>{survey.isActive && <a className="secondary-button" href={`/encuesta/${survey.id}`}><ArrowUpRight size={14} />Abrir encuesta</a>}<button className={survey.isActive ? 'deactivate-button' : 'activate-button'} onClick={() => setSurveyActive(survey)}>{survey.isActive ? 'Desactivar' : 'Activar'}</button><button className="deactivate-button" onClick={() => { setError(''); setSurveyToDelete(survey) }}><Trash2 size={14} />Borrar</button></div></article>)}</div>
+          <div className="survey-grid">{surveys.map(survey => <article className="survey-card" key={survey.id}><div className="card-meta"><span className={`status ${survey.isActive ? 'active' : ''}`}>{survey.isActive ? 'Activa' : 'Borrador'}</span><span>v{survey.version}</span></div><h2>{survey.title}</h2><p>{survey.description || 'Sin descripción.'}</p><div className="admin-survey-meta">{survey.questions.length} {survey.questions.length === 1 ? 'pregunta' : 'preguntas'} · {survey.questions.reduce((sum, question) => sum + question.options.length, 0)} opciones</div><div className="survey-admin-actions"><button className="secondary-button" onClick={() => editSurvey(survey)}><Pencil size={14} />Editar</button>{survey.isActive && <a className="secondary-button" href={`/encuesta/${survey.id}`}><ArrowUpRight size={14} />Abrir encuesta</a>}<button className="secondary-button" disabled={sendingSurveyId === survey.id} onClick={() => emailSurveyResponses(survey)}><Send size={14} />{sendingSurveyId === survey.id ? 'Enviando…' : 'Enviar CSV'}</button><button className={survey.isActive ? 'deactivate-button' : 'activate-button'} onClick={() => setSurveyActive(survey)}>{survey.isActive ? 'Desactivar' : 'Activar'}</button><button className="deactivate-button" onClick={() => { setError(''); setSurveyToDelete(survey) }}><Trash2 size={14} />Borrar</button></div></article>)}</div>
           {surveys.length === 0 && <div className="empty"><div className="empty-mark"><ClipboardList size={30} /></div><h2>Aún no hay encuestas</h2><p>Crea tu primera encuesta para empezar a recopilar respuestas.</p></div>}
         </>}
       </> : user.role === 'superadmin' && adminView === 'responses' ? <>
@@ -369,7 +378,7 @@ function App() {
       </> : <>
         <div className="page-heading"><span className="eyebrow">ESPACIO DE TRABAJO</span><h1>{user.role === 'superadmin' ? 'Panel de encuestas' : 'Encuestas disponibles'}</h1><p>{user.role === 'superadmin' ? 'Consulta las encuestas y revisa su estado.' : 'Elige una encuesta para compartir tu opinión.'}</p></div>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="survey-grid">{surveys.map(survey => <article className="survey-card" key={survey.id}><div className="card-meta"><span className={`status ${survey.isActive ? 'active' : ''}`}>{survey.isActive ? 'Activa' : 'Inactiva'}</span><span>v{survey.version}</span></div><h2>{survey.title}</h2><p>{survey.description || 'Sin descripción.'}</p><div className="card-bottom"><span>{survey.questions.length} {survey.questions.length === 1 ? 'pregunta' : 'preguntas'}</span><button className="text-button" disabled={!survey.isActive} onClick={() => openSurvey(survey.id)}>Responder <span>→</span></button></div></article>)}</div>
+        <div className="survey-grid">{surveys.map(survey => <article className="survey-card" key={survey.id}><div className="card-meta"><span className={`status ${survey.isActive ? 'active' : ''}`}>{survey.isActive ? 'Activa' : 'Inactiva'}</span><span>v{survey.version}</span></div><h2>{survey.title}</h2><p>{survey.description || 'Sin descripción.'}</p><div className="card-bottom"><span>{survey.questions.length} {survey.questions.length === 1 ? 'pregunta' : 'preguntas'}</span><div className="card-actions"><button className="secondary-button" disabled={sendingSurveyId === survey.id} onClick={() => emailSurveyResponses(survey)}><Send size={14} />{sendingSurveyId === survey.id ? 'Enviando…' : 'Enviar CSV'}</button><button className="text-button" disabled={!survey.isActive} onClick={() => openSurvey(survey.id)}>Responder <span>→</span></button></div></div></article>)}</div>
         {surveys.length === 0 && <div className="empty"><div className="empty-mark">○</div><h2>Aún no hay encuestas</h2><p>Las encuestas disponibles aparecerán aquí.</p></div>}
       </>}
       </> : null}

@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { authenticate } from "../../middlewares/authenticate.middleware.js";
+import { authenticate, authenticateIfPresent } from "../../middlewares/authenticate.middleware.js";
 import { authorize } from "../../middlewares/authorize.middleware.js";
 import { validate, validateParams } from "../../middlewares/validate.middleware.js";
 import { SurveysRepository } from "../surveys/surveys.repository.js";
@@ -29,6 +29,14 @@ router.get(
 );
 router.post(
   "/surveys/:surveyId",
+  authenticateIfPresent,
+  validateParams(responseSurveyIdParamSchema),
+  validate(submitResponseSchema),
+  controller.submit,
+);
+router.post(
+  "/surveys/:surveyId/internal",
+  authenticate,
   validateParams(responseSurveyIdParamSchema),
   validate(submitResponseSchema),
   controller.submit,

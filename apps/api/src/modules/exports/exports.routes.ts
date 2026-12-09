@@ -13,7 +13,8 @@ const surveysService = new SurveysService(new SurveysRepository());
 const exportsService = new ExportsService(new ResponsesRepository(), surveysService);
 const controller = new ExportsController(exportsService);
 
-router.use(authenticate, authorize("superadmin"));
-router.get("/surveys/:surveyId.csv", controller.exportSurveyResponses);
+router.use(authenticate);
+router.get("/surveys/:surveyId.csv", authorize("superadmin"), controller.exportSurveyResponses);
+router.post("/surveys/:surveyId/email", controller.emailSurveyResponses);
 
 export default router;

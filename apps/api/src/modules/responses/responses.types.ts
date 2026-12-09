@@ -12,6 +12,7 @@ export interface SubmitResponseInput {
 export interface IResponse {
   surveyId: Types.ObjectId;
   surveyVersion: number;
+  submittedByUserId?: Types.ObjectId;
   answers: SubmittedAnswer[];
   submittedAt: Date;
 }
